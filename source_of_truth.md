@@ -21,6 +21,7 @@ Before writing any code, UI, or copy, the build agent **must**:
 | Layer | Choice | Rationale |
 | :--- | :--- | :--- |
 | **Framework** | **Astro** (Static Site Generation + Content Collections) | Zero-JS by default, native Markdown/YAML schema validation, fast builds. |
+| **Repository** | `https://github.com/perfectreda/Portfolio` | Canonical GitHub repository. |
 | **Styling** | **Tailwind CSS** | Rapid, consistent utility styling with clean responsive breakpoints. |
 | **Hosting** | **GitHub Pages** or **Cloudflare Pages** | Free hosting, custom domain ready, auto-deploys on `git push`. |
 | **Interactive Extras** | Static `iframe` or `/boms/` route for KiCad Interactive HTML BOMs | Lets visitors inspect PCB BOMs and placements directly in-browser. |
