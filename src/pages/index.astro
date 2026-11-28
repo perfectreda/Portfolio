@@ -1,0 +1,159 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { getCollection } from 'astro:content';
+import siteConfig from '../data/site-config.json';
+
+const allProjects = await getCollection('projects', ({ data }) => !data.draft);
+const sortedProjects = allProjects.sort(
+  (a, b) => new Date(b.data.date).getTime() - new Date(a.data.date).getTime()
+);
+const featuredProjects = sortedProjects.filter((p) => p.data.featured).slice(0, 3);
+const latestUpdates = sortedProjects.slice(0, 5);
+
+const tagLabels: Record<string, string> = {
+  'power-electronics': 'Power Electronics',
+  'pcb-hardware': 'PCB & Hardware',
+  'embedded-firmware': 'Embedded & Firmware',
+  'industrial-automation': 'Industrial & Automation',
+};
+
+const stackColumns = siteConfig.stack;
+---
+
+<BaseLayout title="Reda // Electrical Engineering Portfolio">
+  <!-- Hero Section -->
+  <section class="py-12 md:py-16 border-b border-border">
+    <p class="font-mono text-xs tracking-wider uppercase text-accent mb-4">
+      {siteConfig.hero.eyebrow}
+    </p>
+    <h1 class="font-display text-3xl sm:text-4xl md:text-5xl font-bold text-text leading-tight max-w-4xl mb-5">
+      {siteConfig.hero.headline}
+    </h1>
+    <p class="text-muted text-base sm:text-lg max-w-2xl mb-8 leading-relaxed">
+      {siteConfig.hero.subheadline}
+    </p>
+    <div class="flex flex-wrap items-center gap-4">
+      <a
+        href="/projects"
+        class="px-5 py-2.5 bg-accent hover:bg-accent-hover text-text font-medium text-sm rounded transition-colors"
+      >
+        View Projects
+      </a>
+      <a
+        href="/contact"
+        class="px-5 py-2.5 bg-surface hover:border-accent border border-border text-text font-medium text-sm rounded transition-colors"
+      >
+        Get in Touch
+      </a>
+    </div>
+  </section>
+
+  <!-- Featured Projects -->
+  <section class="py-12 border-b border-border">
+    <div class="flex items-center justify-between mb-6">
+      <h2 class="font-display text-2xl font-bold text-text">Featured Projects</h2>
+      <a href="/projects" class="font-mono text-xs text-accent hover:underline">
+        Browse all projects &rarr;
+      </a>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+      {featuredProjects.map((project) => (
+        <a
+          href={`/projects/${project.id}`}
+          class="group bg-surface border border-border hover:border-accent rounded overflow-hidden flex flex-col transition-colors"
+        >
+          <div class="aspect-video bg-primary border-b border-border flex items-center justify-center overflow-hidden">
+            {project.data.heroImage ? (
+              <img
+                src={project.data.heroImage}
+                alt={project.data.title}
+                class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+              />
+            ) : (
+              <span class="font-mono text-xs text-muted uppercase tracking-wider">
+                {project.data.specs.ratings}
+              </span>
+            )}
+          </div>
+
+          <div class="p-5 flex-1 flex flex-col">
+            <div class="flex items-center justify-between gap-2 mb-3">
+              <span class="inline-flex items-center gap-1.5 font-mono text-xs px-2 py-0.5 rounded border border-border bg-primary text-text">
+                <span
+                  class:list={[
+                    'w-1.5 h-1.5 rounded-full',
+                    project.data.status === 'In Progress' || project.data.status === 'Tested'
+                      ? 'bg-accent'
+                      : 'bg-muted',
+                  ]}
+                />
+                {project.data.status}
+              </span>
+              <span class="font-mono text-xs text-muted">{project.data.date.slice(0, 7)}</span>
+            </div>
+
+            <h3 class="font-display text-lg font-semibold text-text group-hover:text-accent transition-colors mb-2">
+              {project.data.title}
+            </h3>
+
+            <p class="text-sm text-muted line-clamp-2 mb-4 flex-1">
+              {project.data.summary}
+            </p>
+
+            <div class="flex flex-wrap gap-1.5 pt-3 border-t border-border">
+              <span class="font-mono text-[11px] px-2 py-0.5 bg-primary border border-border rounded text-muted">
+                {project.data.specs.controller}
+              </span>
+              {project.data.tags.slice(0, 2).map((tag) => (
+                <span class="font-mono text-[11px] px-2 py-0.5 bg-primary border border-border rounded text-text">
+                  {tagLabels[tag] ?? tag}
+                </span>
+              ))}
+            </div>
+          </div>
+        </a>
+      ))}
+    </div>
+  </section>
+
+  <!-- Latest Updates -->
+  <section class="py-12 border-b border-border">
+    <h2 class="font-display text-2xl font-bold text-text mb-6">Latest Updates</h2>
+    <div class="divide-y divide-border border border-border rounded bg-surface">
+      {latestUpdates.map((project) => (
+        <a
+          href={`/projects/${project.id}`}
+          class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-5 py-3.5 hover:bg-primary/50 transition-colors"
+        >
+          <div class="flex items-center gap-4">
+            <span class="font-mono text-xs text-muted shrink-0">{project.data.date}</span>
+            <span class="font-medium text-text text-sm">{project.data.title}</span>
+          </div>
+          <span class="font-mono text-xs text-accent">
+            {tagLabels[project.data.tags[0]] ?? project.data.tags[0]}
+          </span>
+        </a>
+      ))}
+    </div>
+  </section>
+
+  <!-- Core Engineering Stack -->
+  <section class="py-12">
+    <h2 class="font-display text-2xl font-bold text-text mb-6">Core Engineering Stack</h2>
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+      {stackColumns.map((col) => (
+        <div class="bg-surface border border-border rounded p-5">
+          <h3 class="font-display text-sm font-semibold text-accent uppercase tracking-wider mb-3">
+            {col.title}
+          </h3>
+          <ul class="space-y-2 text-sm text-muted">
+            {col.items.map((item) => (
+              <li class="font-mono text-xs text-text">{item}</li>
+            ))}
+          </ul>
+        </div>
+      ))}
+    </div>
+  </section>
+</BaseLayout>

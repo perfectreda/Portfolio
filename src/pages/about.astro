@@ -1,0 +1,62 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import siteConfig from '../data/site-config.json';
+
+const stackColumns = siteConfig.stack;
+---
+
+<BaseLayout title="About // Reda EE" description="Electrical Engineering profile focused on Energy Conversion, Embedded Systems, PCB Design, and Industrial Automation.">
+  <section class="py-12 space-y-12">
+    <!-- Bio -->
+    <div class="border-b border-border pb-10">
+      <p class="font-mono text-xs tracking-wider uppercase text-accent mb-3">About</p>
+      <h1 class="font-display text-3xl sm:text-4xl font-bold text-text mb-4">
+        Electrical Engineering &amp; Embedded Hardware
+      </h1>
+      <p class="text-muted text-base sm:text-lg max-w-3xl leading-relaxed mb-6">
+        {siteConfig.about.bio}
+      </p>
+      <a
+        href="/docs/cv.pdf"
+        class="inline-block font-mono text-xs px-5 py-2.5 bg-accent hover:bg-accent-hover text-text rounded transition-colors"
+      >
+        Download CV (PDF)
+      </a>
+    </div>
+
+    <!-- Education & Focus -->
+    <div class="border-b border-border pb-10">
+      <h2 class="font-display text-2xl font-bold text-text mb-4">Education &amp; Technical Focus</h2>
+      <div class="bg-surface border border-border rounded p-6 space-y-3">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <h3 class="font-display text-lg font-semibold text-text">
+            {siteConfig.about.educationTitle}
+          </h3>
+          <span class="font-mono text-xs text-accent">{siteConfig.about.educationLocation}</span>
+        </div>
+        <p class="text-sm text-muted leading-relaxed">
+          {siteConfig.about.educationDetails}
+        </p>
+      </div>
+    </div>
+
+    <!-- Tools & Lab Stack -->
+    <div>
+      <h2 class="font-display text-2xl font-bold text-text mb-6">Tools &amp; Lab Stack</h2>
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+        {stackColumns.map((col) => (
+          <div class="bg-surface border border-border rounded p-5">
+            <h3 class="font-display text-sm font-semibold text-accent uppercase tracking-wider mb-3">
+              {col.title}
+            </h3>
+            <ul class="space-y-2">
+              {col.items.map((item) => (
+                <li class="font-mono text-xs text-text">{item}</li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </div>
+    </div>
+  </section>
+</BaseLayout>

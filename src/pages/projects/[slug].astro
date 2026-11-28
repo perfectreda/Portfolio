@@ -1,0 +1,128 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { getCollection, render } from 'astro:content';
+
+export async function getStaticPaths() {
+  const projects = await getCollection('projects');
+  return projects.map((project) => ({
+    params: { slug: project.id },
+    props: { project },
+  }));
+}
+
+const { project } = Astro.props;
+const { Content } = await render(project);
+
+const tagLabels: Record<string, string> = {
+  'power-electronics': 'Power Electronics',
+  'pcb-hardware': 'PCB & Hardware',
+  'embedded-firmware': 'Embedded & Firmware',
+  'industrial-automation': 'Industrial & Automation',
+};
+
+const actionLinks = [
+  { label: 'GitHub Repo', url: project.data.links.github },
+  { label: 'Schematic (PDF)', url: project.data.links.schematicPdf },
+  { label: 'Interactive BOM', url: project.data.links.ibom },
+  { label: 'Demo Video', url: project.data.links.demoVideo },
+].filter((item) => item.url && item.url.trim().length > 0);
+---
+
+<BaseLayout title={`${project.data.title} // Reda EE`} description={project.data.summary}>
+  <article class="py-12">
+    <!-- Back Link -->
+    <a href="/projects" class="inline-block font-mono text-xs text-muted hover:text-accent transition-colors mb-6">
+      &larr; All Projects
+    </a>
+
+    <!-- Header & Quick-Spec Card -->
+    <header class="mb-10">
+      <div class="flex flex-wrap items-center gap-3 mb-4">
+        <span class="inline-flex items-center gap-1.5 font-mono text-xs px-2.5 py-1 rounded border border-border bg-surface text-text">
+          <span
+            class:list={[
+              'w-1.5 h-1.5 rounded-full',
+              project.data.status === 'In Progress' || project.data.status === 'Tested'
+                ? 'bg-accent'
+                : 'bg-muted',
+            ]}
+          />
+          {project.data.status}
+        </span>
+        <span class="font-mono text-xs text-muted">{project.data.date}</span>
+        {project.data.tags.map((tag) => (
+          <a
+            href={`/projects?tag=${tag}`}
+            class="font-mono text-xs px-2.5 py-1 rounded border border-border bg-surface text-muted hover:text-text hover:border-accent transition-colors"
+          >
+            {tagLabels[tag] ?? tag}
+          </a>
+        ))}
+      </div>
+
+      <h1 class="font-display text-3xl sm:text-4xl font-bold text-text mb-3">
+        {project.data.title}
+      </h1>
+      <p class="text-muted text-base sm:text-lg max-w-3xl mb-6">
+        {project.data.summary}
+      </p>
+
+      <!-- 2-Column Spec Grid -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-surface border border-border rounded p-5 mb-6">
+        <div>
+          <span class="block font-mono text-[11px] uppercase tracking-wider text-muted mb-1">Ratings</span>
+          <span class="font-mono text-sm text-text">{project.data.specs.ratings}</span>
+        </div>
+        <div>
+          <span class="block font-mono text-[11px] uppercase tracking-wider text-muted mb-1">Controller / MCU</span>
+          <span class="font-mono text-sm text-text">{project.data.specs.controller}</span>
+        </div>
+        <div>
+          <span class="block font-mono text-[11px] uppercase tracking-wider text-muted mb-1">Tools Used</span>
+          <span class="font-mono text-sm text-text">{project.data.specs.tools}</span>
+        </div>
+        <div>
+          <span class="block font-mono text-[11px] uppercase tracking-wider text-muted mb-1">Role</span>
+          <span class="font-mono text-sm text-text">{project.data.specs.role}</span>
+        </div>
+      </div>
+
+      <!-- Conditional Action Buttons -->
+      {actionLinks.length > 0 && (
+        <div class="flex flex-wrap gap-3 mb-8">
+          {actionLinks.map((action, idx) => (
+            <a
+              href={action.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              class:list={[
+                'font-mono text-xs px-4 py-2 rounded border transition-colors',
+                idx === 0
+                  ? 'bg-accent hover:bg-accent-hover border-accent text-text'
+                  : 'bg-surface hover:border-accent border-border text-text',
+              ]}
+            >
+              {action.label}
+            </a>
+          ))}
+        </div>
+      )}
+
+      <!-- Hero Visual -->
+      <div class="aspect-video bg-surface border border-border rounded overflow-hidden flex items-center justify-center">
+        {project.data.heroImage ? (
+          <img src={project.data.heroImage} alt={project.data.title} class="w-full h-full object-cover" />
+        ) : (
+          <span class="font-mono text-xs text-muted uppercase tracking-wider">
+            Hero Visual Placeholder ({project.data.specs.ratings})
+          </span>
+        )}
+      </div>
+    </header>
+
+    <!-- Markdown Case Study Body -->
+    <div class="space-y-6 text-text/90 leading-relaxed [&_h2]:font-display [&_h2]:text-2xl [&_h2]:font-bold [&_h2]:text-text [&_h2]:mt-10 [&_h2]:mb-3 [&_h2]:pb-2 [&_h2]:border-b [&_h2]:border-border [&_p]:text-muted [&_ul]:list-disc [&_ul]:pl-6 [&_ul]:text-muted [&_table]:w-full [&_table]:border-collapse [&_th]:border [&_th]:border-border [&_th]:bg-surface [&_th]:px-3 [&_th]:py-2 [&_th]:text-left [&_th]:font-mono [&_th]:text-xs [&_td]:border [&_td]:border-border [&_td]:px-3 [&_td]:py-2 [&_td]:text-sm">
+      <Content />
+    </div>
+  </article>
+</BaseLayout>

@@ -1,0 +1,94 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import siteConfig from '../data/site-config.json';
+
+const channels = [
+  { label: 'Email', value: siteConfig.contact.email, href: `mailto:${siteConfig.contact.email}` },
+  { label: 'GitHub', value: siteConfig.contact.github.replace('https://', ''), href: siteConfig.contact.github },
+  { label: 'LinkedIn', value: siteConfig.contact.linkedin.replace('https://', ''), href: siteConfig.contact.linkedin },
+  { label: 'Freelance (PCB & Embedded)', value: 'Available for hardware & firmware contracts', href: siteConfig.contact.freelanceUrl },
+];
+---
+
+<BaseLayout title="Contact // Reda EE" description="Get in touch for R&D roles, industrial engineering, or freelance PCB and embedded systems work.">
+  <section class="py-12">
+    <p class="font-mono text-xs tracking-wider uppercase text-accent mb-3">Contact</p>
+    <h1 class="font-display text-3xl sm:text-4xl font-bold text-text mb-3">Get in Touch</h1>
+    <p class="text-muted text-base max-w-2xl mb-10">
+      Open to electrical engineering R&amp;D roles, industrial automation projects, and freelance PCB or embedded firmware contracts.
+    </p>
+
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+      <!-- Direct Channels -->
+      <div class="space-y-4">
+        <h2 class="font-display text-xl font-bold text-text mb-4">Direct Channels</h2>
+        {channels.map((ch) => (
+          <a
+            href={ch.href}
+            target={ch.href.startsWith('http') ? '_blank' : undefined}
+            rel={ch.href.startsWith('http') ? 'noopener noreferrer' : undefined}
+            class="block bg-surface border border-border hover:border-accent rounded p-4 transition-colors"
+          >
+            <span class="block font-mono text-xs text-accent mb-1">{ch.label}</span>
+            <span class="text-sm text-text font-medium">{ch.value}</span>
+          </a>
+        ))}
+      </div>
+
+      <!-- Static Contact Form -->
+      <div id="contact-form" class="bg-surface border border-border rounded p-6">
+        <h2 class="font-display text-xl font-bold text-text mb-4">Send a Message</h2>
+        <form action={siteConfig.contact.formEndpoint} method="POST" class="space-y-4">
+          <div>
+            <label for="name" class="block font-mono text-xs text-muted mb-1.5">Name</label>
+            <input
+              type="text"
+              id="name"
+              name="name"
+              required
+              class="w-full bg-primary border border-border focus:border-accent focus:outline-none rounded px-3.5 py-2 text-sm text-text"
+            />
+          </div>
+          <div>
+            <label for="email" class="block font-mono text-xs text-muted mb-1.5">Email</label>
+            <input
+              type="email"
+              id="email"
+              name="email"
+              required
+              class="w-full bg-primary border border-border focus:border-accent focus:outline-none rounded px-3.5 py-2 text-sm text-text"
+            />
+          </div>
+          <div>
+            <label for="inquiry" class="block font-mono text-xs text-muted mb-1.5">Inquiry Type</label>
+            <select
+              id="inquiry"
+              name="inquiry"
+              class="w-full bg-primary border border-border focus:border-accent focus:outline-none rounded px-3.5 py-2 text-sm text-text"
+            >
+              <option value="Job / Internship">Job / Internship</option>
+              <option value="Freelance PCB/Embedded">Freelance PCB / Embedded</option>
+              <option value="Collaboration">Collaboration</option>
+            </select>
+          </div>
+          <div>
+            <label for="message" class="block font-mono text-xs text-muted mb-1.5">Message</label>
+            <textarea
+              id="message"
+              name="message"
+              rows="4"
+              required
+              class="w-full bg-primary border border-border focus:border-accent focus:outline-none rounded px-3.5 py-2 text-sm text-text"
+            ></textarea>
+          </div>
+          <button
+            type="submit"
+            class="w-full py-2.5 bg-accent hover:bg-accent-hover text-text font-medium text-sm rounded transition-colors cursor-pointer"
+          >
+            Send Message
+          </button>
+        </form>
+      </div>
+    </div>
+  </section>
+</BaseLayout>

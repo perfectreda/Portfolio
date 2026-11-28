@@ -1,0 +1,27 @@
+---
+import siteConfig from '../data/site-config.json';
+---
+
+<footer class="border-t border-border bg-surface/50 mt-16">
+  <div class="max-w-[1120px] mx-auto px-6 py-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-sm text-muted">
+    <div>
+      <span class="text-text font-display font-semibold">{siteConfig.ownerName}</span>
+      <span class="mx-2 text-border">|</span>
+      <span>{siteConfig.location}</span>
+    </div>
+    <div class="flex items-center gap-6">
+      <a href={siteConfig.contact.github} target="_blank" rel="noopener noreferrer" class="hover:text-text transition-colors">
+        GitHub
+      </a>
+      <a href={siteConfig.contact.linkedin} target="_blank" rel="noopener noreferrer" class="hover:text-text transition-colors">
+        LinkedIn
+      </a>
+      <a href={`mailto:${siteConfig.contact.email}`} class="hover:text-text transition-colors">
+        Email
+      </a>
+    </div>
+    <div class="font-mono text-xs text-muted">
+      &copy; {new Date().getFullYear()} {siteConfig.ownerName}. All rights reserved.
+    </div>
+  </div>
+</footer>

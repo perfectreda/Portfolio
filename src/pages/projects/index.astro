@@ -1,0 +1,152 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { getCollection } from 'astro:content';
+
+const allProjects = await getCollection('projects', ({ data }) => !data.draft);
+const sortedProjects = allProjects.sort(
+  (a, b) => new Date(b.data.date).getTime() - new Date(a.data.date).getTime()
+);
+
+const tags = [
+  { slug: 'all', label: 'All' },
+  { slug: 'power-electronics', label: 'Power Electronics' },
+  { slug: 'pcb-hardware', label: 'PCB & Hardware' },
+  { slug: 'embedded-firmware', label: 'Embedded & Firmware' },
+  { slug: 'industrial-automation', label: 'Industrial & Automation' },
+];
+
+const tagLabels: Record<string, string> = {
+  'power-electronics': 'Power Electronics',
+  'pcb-hardware': 'PCB & Hardware',
+  'embedded-firmware': 'Embedded & Firmware',
+  'industrial-automation': 'Industrial & Automation',
+};
+---
+
+<BaseLayout title="Projects // Reda EE" description="Hardware, power electronics, embedded firmware, and industrial automation projects.">
+  <section class="py-12">
+    <div class="mb-8">
+      <h1 class="font-display text-3xl sm:text-4xl font-bold text-text mb-2">Projects</h1>
+      <p class="text-muted text-base">
+        Hardware designs, power conversion prototypes, embedded firmware, and industrial automation work.
+      </p>
+    </div>
+
+    <!-- Filter Bar -->
+    <div class="flex flex-wrap items-center gap-2.5 mb-8" id="filter-bar" role="group" aria-label="Filter projects by category">
+      {tags.map((tag) => (
+        <button
+          type="button"
+          data-tag={tag.slug}
+          class="filter-pill font-mono text-xs px-3.5 py-2 rounded border transition-colors cursor-pointer bg-surface border-border text-text hover:border-accent"
+        >
+          {tag.label}
+        </button>
+      ))}
+    </div>
+
+    <!-- Project Grid -->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-6" id="projects-grid">
+      {sortedProjects.map((project) => (
+        <a
+          href={`/projects/${project.id}`}
+          data-tags={project.data.tags.join(',')}
+          class="project-card group bg-surface border border-border hover:border-accent rounded overflow-hidden flex flex-col transition-colors"
+        >
+          <div class="aspect-video bg-primary border-b border-border flex items-center justify-center overflow-hidden">
+            {project.data.heroImage ? (
+              <img
+                src={project.data.heroImage}
+                alt={project.data.title}
+                class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+              />
+            ) : (
+              <span class="font-mono text-xs text-muted uppercase tracking-wider">
+                {project.data.specs.ratings}
+              </span>
+            )}
+          </div>
+
+          <div class="p-5 flex-1 flex flex-col">
+            <div class="flex items-center justify-between gap-2 mb-3">
+              <span class="inline-flex items-center gap-1.5 font-mono text-xs px-2 py-0.5 rounded border border-border bg-primary text-text">
+                <span
+                  class:list={[
+                    'w-1.5 h-1.5 rounded-full',
+                    project.data.status === 'In Progress' || project.data.status === 'Tested'
+                      ? 'bg-accent'
+                      : 'bg-muted',
+                  ]}
+                />
+                {project.data.status}
+              </span>
+              <span class="font-mono text-xs text-muted">{project.data.date.slice(0, 7)}</span>
+            </div>
+
+            <h2 class="font-display text-xl font-semibold text-text group-hover:text-accent transition-colors mb-2">
+              {project.data.title}
+            </h2>
+
+            <p class="text-sm text-muted line-clamp-2 mb-4 flex-1">
+              {project.data.summary}
+            </p>
+
+            <div class="flex flex-wrap gap-1.5 pt-3 border-t border-border">
+              <span class="font-mono text-[11px] px-2 py-0.5 bg-primary border border-border rounded text-muted">
+                {project.data.specs.ratings}
+              </span>
+              <span class="font-mono text-[11px] px-2 py-0.5 bg-primary border border-border rounded text-muted">
+                {project.data.specs.controller}
+              </span>
+              {project.data.tags.map((tag) => (
+                <span class="font-mono text-[11px] px-2 py-0.5 bg-primary border border-border rounded text-text">
+                  {tagLabels[tag] ?? tag}
+                </span>
+              ))}
+            </div>
+          </div>
+        </a>
+      ))}
+    </div>
+  </section>
+</BaseLayout>
+
+<script>
+  const pills = document.querySelectorAll<HTMLButtonElement>('.filter-pill');
+  const cards = document.querySelectorAll<HTMLAnchorElement>('.project-card');
+
+  function applyFilter(activeTag: string, updateUrl = true) {
+    pills.forEach((pill) => {
+      const isMatch = pill.dataset.tag === activeTag;
+      pill.classList.toggle('bg-accent', isMatch);
+      pill.classList.toggle('border-accent', isMatch);
+      pill.classList.toggle('bg-surface', !isMatch);
+      pill.classList.toggle('border-border', !isMatch);
+    });
+
+    cards.forEach((card) => {
+      const cardTags = (card.dataset.tags || '').split(',');
+      const visible = activeTag === 'all' || cardTags.includes(activeTag);
+      card.classList.toggle('hidden', !visible);
+    });
+
+    if (updateUrl) {
+      const url = new URL(window.location.href);
+      if (activeTag === 'all') {
+        url.searchParams.delete('tag');
+      } else {
+        url.searchParams.set('tag', activeTag);
+      }
+      window.history.replaceState({}, '', url.toString());
+    }
+  }
+
+  const initialTag = new URLSearchParams(window.location.search).get('tag') || 'all';
+  applyFilter(initialTag, false);
+
+  pills.forEach((pill) => {
+    pill.addEventListener('click', () => {
+      applyFilter(pill.dataset.tag || 'all', true);
+    });
+  });
+</script>
