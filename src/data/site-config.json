@@ -2,6 +2,8 @@
   "ownerName": "Reda",
   "brandMark": "EE",
   "location": "Algeria",
+  "repo": "perfectreda/Portfolio",
+  "branch": "main",
   "hero": {
     "eyebrow": "ELECTRICAL ENGINEERING • ENERGY CONVERSION & EMBEDDED SYSTEMS",
     "headline": "Designing power electronics, custom PCBs, and embedded control systems from simulation to bench test.",

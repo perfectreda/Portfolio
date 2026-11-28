@@ -1,0 +1,751 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import siteConfig from '../data/site-config.json';
+import { getCollection } from 'astro:content';
+
+const projects = (await getCollection('projects')).sort((a, b) =>
+  new Date(b.data.date).getTime() - new Date(a.data.date).getTime()
+);
+
+// Exported into the page so the edit form can pre-fill a real project.
+const seed = projects.map((p) => ({
+  id: p.id,
+  data: p.data,
+  body: p.body ?? '',
+}));
+
+// sha256("x_perfect_o:Lacasa135@"). Only the hash ships to the browser.
+const AUTH_HASH = '36ff269b53780bd983b74eb9eb7c11012b461e31e521ab9e1fe3d77d61bac290';
+const REPO = siteConfig.repo;
+const BRANCH = siteConfig.branch;
+---
+
+<BaseLayout title="Admin // Reda EE" noindex={true}>
+  <section class="py-12" id="admin-root">
+    <p class="font-mono text-xs tracking-wider uppercase text-accent mb-3">Admin</p>
+
+    <!-- Login -->
+    <div id="login-panel" class="hidden max-w-md">
+      <h1 class="font-display text-3xl font-bold text-text mb-2">Restricted</h1>
+      <p class="text-muted text-sm mb-6">Project publisher. Commits Markdown to the repository.</p>
+      <form id="login-form" class="space-y-4" autocomplete="off">
+        <div>
+          <label for="username" class="block font-mono text-xs text-muted mb-1.5">Username</label>
+          <input
+            type="text"
+            id="username"
+            name="username"
+            required
+            autocapitalize="none"
+            spellcheck="false"
+            class="w-full bg-surface border border-border focus:border-accent focus:outline-none rounded px-3.5 py-2 text-sm text-text"
+          />
+        </div>
+        <div>
+          <label for="password" class="block font-mono text-xs text-muted mb-1.5">Password</label>
+          <input
+            type="password"
+            id="password"
+            name="password"
+            required
+            class="w-full bg-surface border border-border focus:border-accent focus:outline-none rounded px-3.5 py-2 text-sm text-text"
+          />
+        </div>
+        <p
+          id="login-error"
+          class="hidden font-mono text-xs text-accent border border-accent/40 bg-accent/10 rounded px-3 py-2"
+          role="alert"
+        ></p>
+        <button
+          type="submit"
+          class="w-full py-2.5 bg-accent hover:bg-accent-hover text-text font-medium text-sm rounded transition-colors cursor-pointer"
+        >
+          Sign in
+        </button>
+      </form>
+    </div>
+
+    <!-- Editor -->
+    <div id="editor-panel" class="hidden">
+      <div class="flex flex-wrap items-center justify-between gap-3 mb-6">
+        <div>
+          <h1 class="font-display text-3xl font-bold text-text">Project publisher</h1>
+          <p class="text-muted text-sm mt-1">
+            Writes a Markdown file to <span class="font-mono text-text">{REPO}</span> on branch
+            <span class="font-mono text-text">{BRANCH}</span>.
+          </p>
+        </div>
+        <button
+          id="logout-btn"
+          type="button"
+          class="font-mono text-xs px-3 py-1.5 border border-border rounded text-muted hover:border-accent hover:text-text transition-colors cursor-pointer"
+        >
+          Sign out
+        </button>
+      </div>
+
+      <!-- Settings -->
+      <div class="bg-surface border border-border rounded p-5 mb-6 space-y-4">
+        <h2 class="font-display text-lg font-semibold text-text">GitHub access</h2>
+        <p class="text-sm text-muted">
+          Paste a fine-grained token with <span class="font-mono text-text">Contents: Read and write</span>
+          on this repository. It stays in this browser tab's session storage and is never committed.
+        </p>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div>
+            <label for="token" class="block font-mono text-xs text-muted mb-1.5">Token</label>
+            <input
+              type="password"
+              id="token"
+              placeholder="github_pat_..."
+              autocomplete="off"
+              spellcheck="false"
+              class="w-full bg-primary border border-border focus:border-accent focus:outline-none rounded px-3.5 py-2 text-sm text-text font-mono"
+            />
+          </div>
+          <div>
+            <label for="branch" class="block font-mono text-xs text-muted mb-1.5">Target branch</label>
+            <input
+              type="text"
+              id="branch"
+              value={BRANCH}
+              spellcheck="false"
+              class="w-full bg-primary border border-border focus:border-accent focus:outline-none rounded px-3.5 py-2 text-sm text-text font-mono"
+            />
+          </div>
+        </div>
+        <p class="font-mono text-xs text-muted">
+          On <span class="text-text">{BRANCH}</span> GitHub Pages rebuilds the live site. Leave the
+          branch as is for a draft pull request instead.
+        </p>
+      </div>
+
+      <!-- Published projects -->
+      <div class="bg-surface border border-border rounded p-5 mb-6">
+        <h2 class="font-display text-lg font-semibold text-text mb-3">Published projects</h2>
+        <div class="divide-y divide-border border border-border rounded" id="project-list">
+          {projects.map((p) => (
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-4 py-3">
+              <div>
+                <span class="text-sm text-text font-medium">{p.data.title}</span>
+                <span class="font-mono text-[11px] text-muted ml-2">{p.id}.md</span>
+              </div>
+              <div class="flex items-center gap-3">
+                <span class="font-mono text-[11px] text-muted">{p.data.date}</span>
+                <button
+                  type="button"
+                  class="edit-project-btn font-mono text-xs px-2.5 py-1 border border-border rounded text-text hover:border-accent transition-colors cursor-pointer"
+                  data-id={p.id}
+                >
+                  Edit
+                </button>
+                <a
+                  href={`/projects/${p.id}`}
+                  class="font-mono text-xs text-muted hover:text-accent"
+                >
+                  View
+                </a>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <!-- Editor form -->
+      <form id="project-form" class="bg-surface border border-border rounded p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="font-display text-lg font-semibold text-text" id="form-title">New project</h2>
+          <button
+            type="button"
+            id="reset-btn"
+            class="font-mono text-xs px-3 py-1.5 border border-border rounded text-muted hover:border-accent hover:text-text transition-colors cursor-pointer"
+          >
+            Clear form
+          </button>
+        </div>
+        <p
+          id="mode-note"
+          class="hidden font-mono text-xs text-text border border-border bg-primary rounded px-3 py-2"
+        ></p>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="md:col-span-2">
+            <label for="f-id" class="block font-mono text-xs text-muted mb-1.5">Slug (file name)</label>
+            <input
+              type="text"
+              id="f-id"
+              required
+              placeholder="my-new-board"
+              spellcheck="false"
+              class="w-full bg-primary border border-border focus:border-accent focus:outline-none rounded px-3.5 py-2 text-sm text-text font-mono"
+            />
+            <p class="font-mono text-[11px] text-muted mt-1">
+              Letters, numbers, and dashes. Becomes <span class="text-text">/projects/&lt;slug&gt;</span>.
+            </p>
+          </div>
+
+          <div>
+            <label for="f-title" class="block font-mono text-xs text-muted mb-1.5">Title</label>
+            <input
+              type="text"
+              id="f-title"
+              required
+              class="w-full bg-primary border border-border focus:border-accent focus:outline-none rounded px-3.5 py-2 text-sm text-text"
+            />
+          </div>
+
+          <div>
+            <label for="f-date" class="block font-mono text-xs text-muted mb-1.5">Date</label>
+            <input
+              type="date"
+              id="f-date"
+              required
+              class="w-full bg-primary border border-border focus:border-accent focus:outline-none rounded px-3.5 py-2 text-sm text-text font-mono"
+            />
+          </div>
+
+          <div>
+            <label for="f-status" class="block font-mono text-xs text-muted mb-1.5">Status</label>
+            <select
+              id="f-status"
+              class="w-full bg-primary border border-border focus:border-accent focus:outline-none rounded px-3.5 py-2 text-sm text-text font-mono"
+            >
+              <option value="In Progress">In Progress</option>
+              <option value="Prototype">Prototype</option>
+              <option value="Tested">Tested</option>
+              <option value="Simulation">Simulation</option>
+            </select>
+          </div>
+
+          <div class="flex items-end gap-6 pb-1">
+            <label class="flex items-center gap-2 text-sm text-text cursor-pointer">
+              <input type="checkbox" id="f-featured" class="accent-[#EF4444]" />
+              Featured
+            </label>
+            <label class="flex items-center gap-2 text-sm text-text cursor-pointer">
+              <input type="checkbox" id="f-draft" class="accent-[#EF4444]" />
+              Draft
+            </label>
+          </div>
+
+          <div class="md:col-span-2">
+            <span class="block font-mono text-xs text-muted mb-1.5">Tags</span>
+            <div class="flex flex-wrap gap-4">
+              <label class="flex items-center gap-2 text-sm text-text cursor-pointer">
+                <input type="checkbox" class="accent-[#EF4444] f-tag" value="power-electronics" />
+                Power Electronics
+              </label>
+              <label class="flex items-center gap-2 text-sm text-text cursor-pointer">
+                <input type="checkbox" class="accent-[#EF4444] f-tag" value="pcb-hardware" />
+                PCB &amp; Hardware
+              </label>
+              <label class="flex items-center gap-2 text-sm text-text cursor-pointer">
+                <input type="checkbox" class="accent-[#EF4444] f-tag" value="embedded-firmware" />
+                Embedded &amp; Firmware
+              </label>
+              <label class="flex items-center gap-2 text-sm text-text cursor-pointer">
+                <input type="checkbox" class="accent-[#EF4444] f-tag" value="industrial-automation" />
+                Industrial &amp; Automation
+              </label>
+            </div>
+          </div>
+
+          <div class="md:col-span-2">
+            <label for="f-summary" class="block font-mono text-xs text-muted mb-1.5">
+              Summary (max 2 lines on cards)
+            </label>
+            <textarea
+              id="f-summary"
+              required
+              rows="2"
+              class="w-full bg-primary border border-border focus:border-accent focus:outline-none rounded px-3.5 py-2 text-sm text-text"
+            ></textarea>
+          </div>
+
+          <div class="md:col-span-2">
+            <label for="f-hero" class="block font-mono text-xs text-muted mb-1.5">
+              Hero image path (optional)
+            </label>
+            <input
+              type="text"
+              id="f-hero"
+              placeholder="/images/projects/motor-driver-3d.webp"
+              spellcheck="false"
+              class="w-full bg-primary border border-border focus:border-accent focus:outline-none rounded px-3.5 py-2 text-sm text-text font-mono"
+            />
+          </div>
+
+          <div>
+            <label for="f-ratings" class="block font-mono text-xs text-muted mb-1.5">Ratings</label>
+            <input
+              type="text"
+              id="f-ratings"
+              required
+              placeholder="24V / 15A"
+              class="w-full bg-primary border border-border focus:border-accent focus:outline-none rounded px-3.5 py-2 text-sm text-text font-mono"
+            />
+          </div>
+
+          <div>
+            <label for="f-controller" class="block font-mono text-xs text-muted mb-1.5">Controller / MCU</label>
+            <input
+              type="text"
+              id="f-controller"
+              required
+              placeholder="ESP32-WROOM-32"
+              class="w-full bg-primary border border-border focus:border-accent focus:outline-none rounded px-3.5 py-2 text-sm text-text font-mono"
+            />
+          </div>
+
+          <div>
+            <label for="f-protocols" class="block font-mono text-xs text-muted mb-1.5">Protocols (optional)</label>
+            <input
+              type="text"
+              id="f-protocols"
+              placeholder="CAN 500kbps, UART"
+              class="w-full bg-primary border border-border focus:border-accent focus:outline-none rounded px-3.5 py-2 text-sm text-text font-mono"
+            />
+          </div>
+
+          <div>
+            <label for="f-tools" class="block font-mono text-xs text-muted mb-1.5">Tools used</label>
+            <input
+              type="text"
+              id="f-tools"
+              required
+              placeholder="KiCad 8, PSIM"
+              class="w-full bg-primary border border-border focus:border-accent focus:outline-none rounded px-3.5 py-2 text-sm text-text font-mono"
+            />
+          </div>
+
+          <div class="md:col-span-2">
+            <label for="f-role" class="block font-mono text-xs text-muted mb-1.5">Role</label>
+            <input
+              type="text"
+              id="f-role"
+              required
+              placeholder="Solo Design"
+              class="w-full bg-primary border border-border focus:border-accent focus:outline-none rounded px-3.5 py-2 text-sm text-text font-mono"
+            />
+          </div>
+
+          <div>
+            <label for="f-github" class="block font-mono text-xs text-muted mb-1.5">GitHub repo (optional)</label>
+            <input
+              type="url"
+              id="f-github"
+              placeholder="https://github.com/perfectreda/..."
+              spellcheck="false"
+              class="w-full bg-primary border border-border focus:border-accent focus:outline-none rounded px-3.5 py-2 text-sm text-text font-mono"
+            />
+          </div>
+
+          <div>
+            <label for="f-schematic" class="block font-mono text-xs text-muted mb-1.5">Schematic PDF (optional)</label>
+            <input
+              type="text"
+              id="f-schematic"
+              spellcheck="false"
+              class="w-full bg-primary border border-border focus:border-accent focus:outline-none rounded px-3.5 py-2 text-sm text-text font-mono"
+            />
+          </div>
+
+          <div>
+            <label for="f-ibom" class="block font-mono text-xs text-muted mb-1.5">Interactive BOM (optional)</label>
+            <input
+              type="text"
+              id="f-ibom"
+              spellcheck="false"
+              class="w-full bg-primary border border-border focus:border-accent focus:outline-none rounded px-3.5 py-2 text-sm text-text font-mono"
+            />
+          </div>
+
+          <div>
+            <label for="f-video" class="block font-mono text-xs text-muted mb-1.5">Demo video (optional)</label>
+            <input
+              type="text"
+              id="f-video"
+              spellcheck="false"
+              class="w-full bg-primary border border-border focus:border-accent focus:outline-none rounded px-3.5 py-2 text-sm text-text font-mono"
+            />
+          </div>
+
+          <div class="md:col-span-2">
+            <label for="f-body" class="block font-mono text-xs text-muted mb-1.5">
+              Case study body (Markdown)
+            </label>
+            <textarea
+              id="f-body"
+              rows="16"
+              placeholder="## 1. Problem &amp; Design Requirements&#10;...&#10;&#10;## 2. System Architecture&#10;..."
+              spellcheck="false"
+              class="w-full bg-primary border border-border focus:border-accent focus:outline-none rounded px-3.5 py-2 text-sm text-text font-mono leading-relaxed"
+            ></textarea>
+          </div>
+        </div>
+
+        <p
+          id="status-msg"
+          class="hidden font-mono text-xs rounded px-3 py-2 border"
+          role="status"
+          aria-live="polite"
+        ></p>
+
+        <div class="flex flex-wrap items-center gap-3 pt-2 border-t border-border">
+          <button
+            type="submit"
+            id="submit-btn"
+            class="px-5 py-2.5 bg-accent hover:bg-accent-hover text-text font-medium text-sm rounded transition-colors cursor-pointer"
+          >
+            Publish project
+          </button>
+          <button
+            type="button"
+            id="copy-btn"
+            class="px-5 py-2.5 bg-primary border border-border hover:border-accent text-text font-medium text-sm rounded transition-colors cursor-pointer"
+          >
+            Copy .md
+          </button>
+          <span class="font-mono text-[11px] text-muted">
+            Writes <span id="target-path" class="text-text">src/content/projects/&lt;slug&gt;.md</span>
+          </span>
+        </div>
+      </form>
+    </div>
+  </section>
+</BaseLayout>
+
+<script define:vars={{ seed, AUTH_HASH, REPO, BRANCH }}>
+  const $ = (id) => document.getElementById(id);
+  const AUTH_KEY = 'admin-auth';
+  const TOKEN_KEY = 'admin-gh-token';
+
+  // ---- auth -------------------------------------------------------------
+  async function sha256(text) {
+    const bytes = new TextEncoder().encode(text);
+    const digest = await crypto.subtle.digest('SHA-256', bytes);
+    return Array.from(new Uint8Array(digest))
+      .map((b) => b.toString(16).padStart(2, '0'))
+      .join('');
+  }
+
+  function showPanel(name) {
+    $('login-panel').classList.toggle('hidden', name !== 'login');
+    $('editor-panel').classList.toggle('hidden', name !== 'editor');
+  }
+
+  async function boot() {
+    if (sessionStorage.getItem(AUTH_KEY) === '1') {
+      showPanel('editor');
+      $('token').value = sessionStorage.getItem(TOKEN_KEY) || '';
+      return;
+    }
+    showPanel('login');
+    $('username').focus();
+  }
+
+  $('login-form').addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const user = $('username').value.trim();
+    const pass = $('password').value;
+    const hash = await sha256(`${user}:${pass}`);
+    if (hash !== AUTH_HASH) {
+      const err = $('login-error');
+      err.textContent = 'Wrong username or password.';
+      err.classList.remove('hidden');
+      $('password').value = '';
+      $('password').focus();
+      return;
+    }
+    $('login-error').classList.add('hidden');
+    sessionStorage.setItem(AUTH_KEY, '1');
+    sessionStorage.removeItem(TOKEN_KEY);
+    $('password').value = '';
+    showPanel('editor');
+    $('token').focus();
+  });
+
+  $('logout-btn').addEventListener('click', () => {
+    sessionStorage.removeItem(AUTH_KEY);
+    sessionStorage.removeItem(TOKEN_KEY);
+    $('token').value = '';
+    showPanel('login');
+  });
+
+  // ---- form helpers -----------------------------------------------------
+  const textFields = {
+    id: 'f-id',
+    title: 'f-title',
+    date: 'f-date',
+    status: 'f-status',
+    summary: 'f-summary',
+    hero: 'f-hero',
+    ratings: 'f-ratings',
+    controller: 'f-controller',
+    protocols: 'f-protocols',
+    tools: 'f-tools',
+    role: 'f-role',
+    github: 'f-github',
+    schematic: 'f-schematic',
+    ibom: 'f-ibom',
+    video: 'f-video',
+    body: 'f-body',
+  };
+
+  const slugify = (value) =>
+    value
+      .toLowerCase()
+      .normalize('NFKD')
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '');
+
+  let idTouched = false;
+  $('f-id').addEventListener('input', () => {
+    idTouched = true;
+    updateTarget();
+  });
+  $('f-title').addEventListener('input', () => {
+    if (!idTouched) $('f-id').value = slugify($('f-title').value);
+    updateTarget();
+  });
+
+  function updateTarget() {
+    const id = slugify($('f-id').value) || '<slug>';
+    $('target-path').textContent = `src/content/projects/${id}.md`;
+  }
+
+  function selectedTags() {
+    return Array.from(document.querySelectorAll('.f-tag'))
+      .filter((el) => el.checked)
+      .map((el) => el.value);
+  }
+
+  function readForm() {
+    const values = {};
+    for (const [key, id] of Object.entries(textFields)) {
+      values[key] = $(id).value.trim();
+    }
+    values.tags = selectedTags();
+    values.featured = $('f-featured').checked;
+    values.draft = $('f-draft').checked;
+    values.id = slugify(values.id);
+    return values;
+  }
+
+  function fillForm(project) {
+    const data = project.data || {};
+    const specs = data.specs || {};
+    const links = data.links || {};
+    $('f-id').value = project.id;
+    $('f-title').value = data.title || '';
+    $('f-date').value = data.date || '';
+    $('f-status').value = data.status || 'In Progress';
+    $('f-summary').value = data.summary || '';
+    $('f-hero').value = data.heroImage || '';
+    $('f-ratings').value = specs.ratings || '';
+    $('f-controller').value = specs.controller || '';
+    $('f-protocols').value = specs.protocols || '';
+    $('f-tools').value = specs.tools || '';
+    $('f-role').value = specs.role || '';
+    $('f-github').value = links.github || '';
+    $('f-schematic').value = links.schematicPdf || '';
+    $('f-ibom').value = links.ibom || '';
+    $('f-video').value = links.demoVideo || '';
+    $('f-body').value = (project.body || '').trim();
+    $('f-featured').checked = Boolean(data.featured);
+    $('f-draft').checked = Boolean(data.draft);
+    document.querySelectorAll('.f-tag').forEach((el) => {
+      el.checked = (data.tags || []).includes(el.value);
+    });
+    idTouched = true;
+    updateTarget();
+  }
+
+  function clearForm() {
+    for (const id of Object.values(textFields)) $(id).value = '';
+    document.querySelectorAll('.f-tag').forEach((el) => (el.checked = false));
+    $('f-featured').checked = false;
+    $('f-draft').checked = false;
+    $('f-status').value = 'In Progress';
+    $('f-date').value = new Date().toISOString().slice(0, 10);
+    idTouched = false;
+    document.querySelectorAll('.edit-project-btn').forEach((b) => (b.dataset.active = 'false'));
+    setMode('');
+    updateTarget();
+    setStatus('', null);
+  }
+
+  function setMode(id) {
+    const note = $('mode-note');
+    if (!id) {
+      $('form-title').textContent = 'New project';
+      note.classList.add('hidden');
+      $('submit-btn').textContent = 'Publish project';
+      return;
+    }
+    $('form-title').textContent = `Editing ${id}`;
+    note.textContent = `Saving overwrites src/content/projects/${id}.md on the existing branch.`;
+    note.classList.remove('hidden');
+    $('submit-btn').textContent = 'Save changes';
+  }
+
+  function setStatus(message, kind) {
+    const el = $('status-msg');
+    if (!message) {
+      el.classList.add('hidden');
+      el.textContent = '';
+      return;
+    }
+    el.classList.remove('hidden', 'border-border', 'text-text', 'border-accent', 'text-accent');
+    el.classList.add('border-border', 'text-text');
+    if (kind === 'error') {
+      el.classList.remove('border-border', 'text-text');
+      el.classList.add('border-accent', 'text-accent');
+    }
+    el.textContent = message;
+  }
+
+  // ---- markdown ---------------------------------------------------------
+  const q = (value) => JSON.stringify(value);
+
+  function toMarkdown(v) {
+    const lines = ['---'];
+    lines.push(`title: ${q(v.title)}`);
+    lines.push(`date: ${q(v.date)}`);
+    lines.push(`status: ${q(v.status)}`);
+    lines.push(`featured: ${v.featured}`);
+    if (v.draft) lines.push('draft: true');
+    lines.push(`tags: [${v.tags.map(q).join(', ')}]`);
+    lines.push(`summary: ${q(v.summary)}`);
+    if (v.hero) lines.push(`heroImage: ${q(v.hero)}`);
+    lines.push('specs:');
+    lines.push(`  ratings: ${q(v.ratings)}`);
+    lines.push(`  controller: ${q(v.controller)}`);
+    if (v.protocols) lines.push(`  protocols: ${q(v.protocols)}`);
+    lines.push(`  tools: ${q(v.tools)}`);
+    lines.push(`  role: ${q(v.role)}`);
+    lines.push('links:');
+    lines.push(`  github: ${q(v.github)}`);
+    lines.push(`  schematicPdf: ${q(v.schematic)}`);
+    lines.push(`  ibom: ${q(v.ibom)}`);
+    lines.push(`  demoVideo: ${q(v.video)}`);
+    lines.push('---', '');
+    lines.push(v.body || '## 1. Problem & Design Requirements\n\nTo be written.');
+    return lines.join('\n') + '\n';
+  }
+
+  // Catches what the schema would reject, before anything reaches GitHub.
+  function validate(v) {
+    if (!v.id) return 'Slug is required.';
+    if (!v.title) return 'Title is required.';
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(v.date)) return 'Date is required.';
+    if (!v.summary) return 'Summary is required.';
+    if (!v.tags.length) return 'Pick at least one tag.';
+    if (!v.ratings || !v.controller || !v.tools || !v.role) {
+      return 'Ratings, controller, tools, and role are required specs.';
+    }
+    return null;
+  }
+
+  // ---- github -----------------------------------------------------------
+  const b64 = (text) => {
+    const bytes = new TextEncoder().encode(text);
+    let binary = '';
+    bytes.forEach((byte) => (binary += String.fromCharCode(byte)));
+    return btoa(binary);
+  };
+
+  // Returns the file sha when the path already exists, otherwise null.
+  async function existingSha(token, branch, path) {
+    const url = `https://api.github.com/repos/${REPO}/contents/${path}?ref=${encodeURIComponent(branch)}`;
+    const res = await fetch(url, {
+      headers: { Authorization: `Bearer ${token}`, Accept: 'application/vnd.github+json' },
+    });
+    if (res.status === 404) return null;
+    if (!res.ok) throw new Error(`GitHub ${res.status}: ${(await res.json()).message || 'lookup failed'}`);
+    return (await res.json()).sha;
+  }
+
+  async function pushFile({ token, branch, path, content, message }) {
+    const sha = await existingSha(token, branch, path);
+    const res = await fetch(`https://api.github.com/repos/${REPO}/contents/${path}`, {
+      method: 'PUT',
+      headers: {
+        Authorization: `Bearer ${token}`,
+        Accept: 'application/vnd.github+json',
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ message, content: b64(content), branch, ...(sha ? { sha } : {}) }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(`GitHub ${res.status}: ${data.message || 'commit failed'}`);
+    return data;
+  }
+
+  // ---- actions ----------------------------------------------------------
+  $('project-form').addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const values = readForm();
+    const problem = validate(values);
+    if (problem) return setStatus(problem, 'error');
+
+    const token = $('token').value.trim();
+    const branch = $('branch').value.trim() || BRANCH;
+    if (!token) return setStatus('Paste a GitHub token first.', 'error');
+
+    const path = `src/content/projects/${values.id}.md`;
+    const isEdit = Boolean(document.querySelector(`.edit-project-btn[data-id="${values.id}"]`));
+    const verb = isEdit ? 'Update' : 'Add';
+    const btn = $('submit-btn');
+    btn.disabled = true;
+    setStatus(isEdit ? 'Saving…' : 'Publishing…', 'info');
+
+    try {
+      const result = await pushFile({
+        token,
+        branch,
+        path,
+        content: toMarkdown(values),
+        message: `${verb} project: ${values.title}`,
+      });
+      sessionStorage.setItem(TOKEN_KEY, token);
+      const where = branch === BRANCH ? `Live at /projects/${values.id} after the next deploy.` : `Committed to ${branch}.`;
+      setStatus(`Saved ${path}. ${where}`, 'ok');
+      const link = document.createElement('a');
+      link.href = result.commit?.html_url || `https://github.com/${REPO}`;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      link.textContent = isEdit ? 'View commit' : 'View commit';
+      link.className = 'underline ml-1';
+      $('status-msg').appendChild(link);
+    } catch (error) {
+      setStatus(error.message, 'error');
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
+  $('copy-btn').addEventListener('click', async () => {
+    const values = readForm();
+    const problem = validate(values);
+    if (problem) return setStatus(problem, 'error');
+    await navigator.clipboard.writeText(toMarkdown(values));
+    setStatus('Markdown copied. Paste it into src/content/projects/ locally.', 'ok');
+  });
+
+  $('reset-btn').addEventListener('click', clearForm);
+
+  document.querySelectorAll('.edit-project-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const project = seed.find((p) => p.id === btn.dataset.id);
+      if (!project) return;
+      fillForm(project);
+      setMode(project.id);
+      setStatus('', null);
+      $('project-form').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+  });
+
+  clearForm();
+  boot();
+</script>

@@ -1,0 +1,43 @@
+{
+  "ownerName": "Reda",
+  "brandMark": "EE",
+  "location": "Algeria",
+  "repo": "perfectreda/Portfolio",
+  "branch": "main",
+  "hero": {
+    "eyebrow": "ELECTRICAL ENGINEERING • ENERGY CONVERSION & EMBEDDED SYSTEMS",
+    "headline": "Designing power electronics, custom PCBs, and embedded control systems from simulation to bench test.",
+    "subheadline": "Hardware engineer focused on KiCad multi-layer PCB layout, motor drives and inverters, and industrial automation."
+  },
+  "about": {
+    "bio": "Electrical Engineering specialist focused on Energy Conversion and Embedded Systems. My work spans power electronics simulation, multi-layer KiCad PCB layout, firmware for motor drives and battery management, and industrial automation. Available for R&D roles, industrial engineering positions, and freelance PCB or embedded hardware projects.",
+    "educationTitle": "Master / Engineering Program in Electrical Engineering",
+    "educationLocation": "Algeria",
+    "educationDetails": "Core focus areas include coupled magnetic systems, DC/AC electric machines, power electronics converters (inverters, DC-DC stages, active BMS), and real-time embedded control."
+  },
+  "stack": [
+    {
+      "title": "Power & Simulation",
+      "items": ["PSIM", "MATLAB / Simulink", "LTspice"]
+    },
+    {
+      "title": "PCB & CAD",
+      "items": ["KiCad (Multi-layer, iBOM)", "Fabrication Toolkit", "AutoCAD"]
+    },
+    {
+      "title": "Embedded & Code",
+      "items": ["C / C++", "ESP32 / STM32", "8086 Assembly", "Python / CAN bus"]
+    },
+    {
+      "title": "Industrial",
+      "items": ["EPLAN Electric P8", "Siemens TIA Portal", "Caneco BT"]
+    }
+  ],
+  "contact": {
+    "email": "contact@perfectreda.dev",
+    "github": "https://github.com/perfectreda",
+    "linkedin": "https://linkedin.com/in/perfectreda",
+    "freelanceUrl": "#contact-form",
+    "formEndpoint": "https://formspree.io/f/placeholder"
+  }
+}
